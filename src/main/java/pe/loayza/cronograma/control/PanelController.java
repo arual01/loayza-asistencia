@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -144,6 +145,66 @@ public class PanelController {
     @PostMapping("/acciones/{id}/deshacer")
     public String deshacer(@PathVariable long id, RedirectAttributes ra) {
         return ejecutar(() -> gestor.deshacer(id), "Acción deshecha", "revision", ra);
+    }
+
+    // ------------------------------------------------------------ COMMAND sin recargar la página
+    // Mismas rutas, pero cuando el panel llama con fetch (cabecera X-Requested-With: fetch)
+    // responde JSON: la administradora aprueba en serie sin perder su lugar en la lista.
+
+    @PostMapping(value = "/marcaciones/{id}/aprobar", headers = "X-Requested-With=fetch")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> aprobarJson(@PathVariable long id, Principal quien) {
+        return json(() -> gestor.ejecutar(acciones.aprobar(id), quien.getName()), "Aprobada", null);
+    }
+
+    @PostMapping(value = "/marcaciones/{id}/rechazar", headers = "X-Requested-With=fetch")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> rechazarJson(@PathVariable long id, Principal quien) {
+        return json(() -> gestor.ejecutar(acciones.rechazar(id), quien.getName()), "Rechazada", null);
+    }
+
+    @PostMapping(value = "/marcaciones/{id}/corregir", headers = "X-Requested-With=fetch")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> corregirJson(@PathVariable long id, @RequestParam String hora,
+                                                            Principal quien) {
+        return json(() -> {
+            VistaMarcacion m = marcaciones.vistaPorId(id).orElseThrow(() -> new IllegalArgumentException("No existe"));
+            var nueva = m.fecha().atTime(LocalTime.parse(hora)).atZone(reglas.zona()).toInstant();
+            return gestor.ejecutar(acciones.corregirHora(id, nueva), quien.getName());
+        }, "Hora corregida", id);
+    }
+
+    @PostMapping(value = "/acciones/{id}/deshacer", headers = "X-Requested-With=fetch")
+    @ResponseBody
+    public ResponseEntity<Map<String, Object>> deshacerJson(@PathVariable long id) {
+        try {
+            gestor.deshacer(id);
+            return ResponseEntity.ok(Map.of("ok", true, "mensaje", "Acción deshecha"));
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "mensaje", String.valueOf(e.getMessage())));
+        }
+    }
+
+    private ResponseEntity<Map<String, Object>> json(java.util.function.Supplier<Long> accion, String mensaje,
+                                                     Long marcacionParaHora) {
+        try {
+            long accionId = accion.get();
+            Map<String, Object> r = new java.util.LinkedHashMap<>();
+            r.put("ok", true);
+            r.put("mensaje", mensaje);
+            r.put("accionId", accionId);
+            gestor.buscar(accionId).ifPresent(a -> {
+                r.put("descripcion", a.descripcion());
+                r.put("cuando", a.cuando());
+                r.put("quien", a.administradora());
+            });
+            if (marcacionParaHora != null) {
+                marcaciones.vistaPorId(marcacionParaHora).ifPresent(m -> r.put("hora", m.horaLegible()));
+            }
+            return ResponseEntity.ok(r);
+        } catch (RuntimeException e) {
+            return ResponseEntity.badRequest().body(Map.of("ok", false, "mensaje", String.valueOf(e.getMessage())));
+        }
     }
 
     // ------------------------------------------------------------ BRIDGE

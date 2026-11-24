@@ -48,6 +48,10 @@ public class GestorDeAcciones {
         historial.marcarDeshecha(accionId);
     }
 
+    public java.util.Optional<RegistroAccion> buscar(long accionId) {
+        return historial.buscar(accionId);
+    }
+
     public List<RegistroAccion> recientes(int limite) {
         return historial.recientes(limite);
     }

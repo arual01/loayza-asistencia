@@ -78,6 +78,12 @@ dialog.zoom::backdrop { background: rgba(0,0,0,.7); }
 .qr img { width: 260px; height: 260px; image-rendering: pixelated; }
 .codigo { font-size: 38px; font-weight: 800; letter-spacing: 6px; }
 details summary { cursor: pointer; color: var(--brand); }
+.oculto { display: none !important; }
+.saliendo { transition: opacity .25s, transform .25s; opacity: 0; transform: translateX(30px); }
+.toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%); background: #17212b; color: #fff;
+  padding: 12px 14px 12px 18px; border-radius: 10px; display: flex; gap: 14px; align-items: center;
+  box-shadow: 0 8px 24px rgba(0,0,0,.25); z-index: 10; max-width: calc(100vw - 32px); }
+.toast .btn { background: transparent; color: #9fe3da; border-color: #4b6b68; }
 @media (max-width: 700px) {
   .revision .card { grid-template-columns: 1fr; }
   .revision img { width: 100%; height: auto; }

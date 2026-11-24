@@ -5,19 +5,19 @@
 <header th:replace="~{panel/fragmentos :: menu}"></header>
 <main>
   <div th:replace="~{panel/fragmentos :: avisos}"></div>
-  <h1>Cola de revisión</h1>
+  <h1>Cola de revisión <span class="chip EN_REVISION" id="pendientes" th:text="${pendientes}">0</span></h1>
   <p class="sub">Marcaciones que alguna verificación dejó en duda. No cuentan en el cronograma hasta que decidas.
     Nada se borra: rechazar conserva la evidencia, y toda acción se puede deshacer.</p>
 
-  <div class="grid revision">
-    <div class="card" th:each="m : ${marcaciones}">
-      <img th:if="${m.fotoId()}" th:src="${base + '/fotos/' + m.fotoId()}" data-zoom alt="Foto">
+  <div class="grid revision" id="cola">
+    <div class="card" th:each="m : ${marcaciones}" th:attr="data-id=${m.id()},data-nombre=${m.trabajadora()}">
+      <img th:if="${m.fotoId()}" th:src="${base + '/fotos/' + m.fotoId()}" data-zoom alt="Foto" loading="lazy">
       <div>
         <div class="fila entre">
           <div>
             <div style="font-size:18px; font-weight:700" th:text="${m.trabajadora()}">Nombre</div>
             <div class="sub" style="margin:0">
-              <b th:text="${m.tipoLegible()}"></b> · <span th:text="${m.horaLegible()}"></span> ·
+              <b th:text="${m.tipoLegible()}"></b> · <span class="hora" th:text="${m.horaLegible()}"></span> ·
               <span th:text="${m.fecha()}"></span> · <span th:text="${m.sede()}"></span> ·
               <span th:text="${m.rolLegible()}"></span>
             </div>
@@ -31,13 +31,13 @@
         </ul>
         <p th:if="${!#strings.isEmpty(m.nota())}" class="meta" th:text="'Nota: “' + ${m.nota()} + '”'"></p>
         <div class="fila">
-          <form method="post" th:action="${base + '/marcaciones/' + m.id() + '/aprobar'}">
+          <form method="post" data-accion="aprobar" th:action="${base + '/marcaciones/' + m.id() + '/aprobar'}">
             <button class="btn ok" type="submit">Aprobar</button>
           </form>
-          <form method="post" th:action="${base + '/marcaciones/' + m.id() + '/rechazar'}">
+          <form method="post" data-accion="rechazar" th:action="${base + '/marcaciones/' + m.id() + '/rechazar'}">
             <button class="btn malo" type="submit">Rechazar</button>
           </form>
-          <form method="post" th:action="${base + '/marcaciones/' + m.id() + '/corregir'}" class="fila">
+          <form method="post" data-accion="corregir" th:action="${base + '/marcaciones/' + m.id() + '/corregir'}" class="fila">
             <input type="time" name="hora" th:value="${m.hhmm()}" required>
             <button class="btn" type="submit">Corregir hora</button>
           </form>
@@ -45,14 +45,14 @@
       </div>
     </div>
   </div>
-  <p class="vacio" th:if="${#lists.isEmpty(marcaciones)}">No hay nada pendiente. 🎉</p>
+  <p class="vacio" id="vacio" th:classappend="${#lists.isEmpty(marcaciones)} ? '' : 'oculto'">No hay nada pendiente. 🎉</p>
 
   <h2 style="margin-top:34px; font-size:18px">Últimas acciones</h2>
   <p class="sub">Cada intervención queda registrada (patrón Command) con el estado anterior guardado (Memento).</p>
   <div class="tabla">
     <table>
       <thead><tr><th>Cuándo</th><th>Quién</th><th>Trabajadora</th><th>Acción</th><th></th></tr></thead>
-      <tbody>
+      <tbody id="historial">
       <tr th:each="a : ${acciones}">
         <td th:text="${a.cuando()}"></td>
         <td th:text="${a.administradora()}"></td>
@@ -60,16 +60,135 @@
         <td th:text="${a.descripcion()}"></td>
         <td>
           <span th:if="${a.deshecha()}" class="chip RECHAZADA">Deshecha</span>
-          <form th:unless="${a.deshecha()}" method="post" th:action="${base + '/acciones/' + a.id() + '/deshacer'}">
+          <form th:unless="${a.deshecha()}" method="post" data-deshacer th:attr="data-accion-id=${a.id()}"
+                th:action="${base + '/acciones/' + a.id() + '/deshacer'}">
             <button class="btn chico" type="submit">Deshacer</button>
           </form>
         </td>
       </tr>
-      <tr th:if="${#lists.isEmpty(acciones)}"><td colspan="5" class="vacio">Aún no hay acciones.</td></tr>
       </tbody>
     </table>
   </div>
 </main>
+
+<div class="toast oculto" id="toast"><span id="toast-texto"></span><button class="btn chico" id="toast-deshacer">Deshacer</button></div>
 <div th:replace="~{panel/fragmentos :: zoom}"></div>
+
+<script th:inline="javascript">
+(() => {
+  const base = /*[[${base}]]*/ '';
+  const csrf = document.querySelector('input[name="_csrf"]')?.value;
+  const cola = document.getElementById('cola');
+  const pendientes = document.getElementById('pendientes');
+  const vacio = document.getElementById('vacio');
+  const toast = document.getElementById('toast');
+  const quitadas = new Map();          // accionId → {tarjeta, siguiente}
+  let temporizador;
+
+  async function llamar(url, datos) {
+    const r = await fetch(url, { method: 'POST', body: datos, headers: { 'X-Requested-With': 'fetch' } });
+    const j = await r.json().catch(() => ({ ok: false, mensaje: 'Error ' + r.status }));
+    if (!j.ok) throw new Error(j.mensaje);
+    return j;
+  }
+
+  function contar() {
+    const n = cola.querySelectorAll('.card').length;
+    pendientes.textContent = n;
+    vacio.classList.toggle('oculto', n > 0);
+  }
+
+  function aviso(texto, accionId) {
+    document.getElementById('toast-texto').textContent = texto;
+    const boton = document.getElementById('toast-deshacer');
+    boton.classList.toggle('oculto', !accionId);
+    boton.onclick = () => deshacer(accionId);
+    toast.classList.remove('oculto');
+    clearTimeout(temporizador);
+    temporizador = setTimeout(() => toast.classList.add('oculto'), 6000);
+  }
+
+  function filaHistorial(j, nombre) {
+    const tr = document.createElement('tr');
+    tr.className = 'nueva';
+    tr.innerHTML = '<td></td><td></td><td></td><td></td><td></td>';
+    const c = tr.children;
+    c[0].textContent = j.cuando || 'ahora';
+    c[1].textContent = j.quien || '';
+    c[2].textContent = nombre;
+    c[3].textContent = j.descripcion || j.mensaje;
+    const f = document.createElement('form');
+    f.dataset.deshacer = '';
+    f.dataset.accionId = j.accionId;
+    f.innerHTML = '<button class="btn chico" type="submit">Deshacer</button>';
+    c[4].appendChild(f);
+    document.getElementById('historial').prepend(tr);
+  }
+
+  function marcarDeshecha(accionId) {
+    const f = document.querySelector(`form[data-accion-id="${accionId}"]`);
+    if (f) f.outerHTML = '<span class="chip RECHAZADA">Deshecha</span>';
+  }
+
+  async function deshacer(accionId) {
+    const datos = new FormData();
+    if (csrf) datos.append('_csrf', csrf);
+    try {
+      await llamar(`${base}/acciones/${accionId}/deshacer`, datos);
+      marcarDeshecha(accionId);
+      const q = quitadas.get(accionId);
+      if (q) {
+        // La tarjeta vuelve a su lugar, sin recargar.
+        if (q.siguiente && q.siguiente.parentNode === cola) cola.insertBefore(q.tarjeta, q.siguiente);
+        else cola.appendChild(q.tarjeta);
+        q.tarjeta.classList.remove('saliendo');
+        q.tarjeta.classList.add('nueva');
+        quitadas.delete(accionId);
+        contar();
+        aviso('Acción deshecha', null);
+      } else {
+        aviso('Acción deshecha. Recarga para ver la marcación de nuevo.', null);
+      }
+    } catch (e) {
+      aviso(e.message, null);
+    }
+  }
+
+  // Aprobar / rechazar / corregir: en el sitio, sin recargar.
+  cola.addEventListener('submit', async ev => {
+    const form = ev.target.closest('form[data-accion]');
+    if (!form) return;
+    ev.preventDefault();
+    const tarjeta = form.closest('.card');
+    const botones = tarjeta.querySelectorAll('button');
+    botones.forEach(b => b.disabled = true);
+    try {
+      const j = await llamar(form.action, new FormData(form));
+      filaHistorial(j, tarjeta.dataset.nombre);
+      if (form.dataset.accion === 'corregir') {
+        if (j.hora) tarjeta.querySelector('.hora').textContent = j.hora;
+        aviso(`${j.mensaje} · ${tarjeta.dataset.nombre}`, j.accionId);
+      } else {
+        quitadas.set(j.accionId, { tarjeta, siguiente: tarjeta.nextElementSibling });
+        tarjeta.classList.add('saliendo');
+        setTimeout(() => { tarjeta.remove(); contar(); }, 280);
+        aviso(`${j.mensaje} · ${tarjeta.dataset.nombre}`, j.accionId);
+      }
+    } catch (e) {
+      aviso(e.message, null);
+    } finally {
+      botones.forEach(b => b.disabled = false);
+    }
+  });
+
+  // Deshacer desde la tabla del historial.
+  document.getElementById('historial').addEventListener('submit', ev => {
+    const form = ev.target.closest('form[data-deshacer]');
+    if (!form) return;
+    ev.preventDefault();
+    deshacer(Number(form.dataset.accionId));
+  });
+})();
+</script>
 </body>
 </html>
