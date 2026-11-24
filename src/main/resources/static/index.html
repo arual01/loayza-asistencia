@@ -83,7 +83,11 @@
     <summary>Agregar una nota (opcional)</summary>
     <textarea id="nota" maxlength="300" rows="3" placeholder="Ej.: llegué tarde por el tráfico"></textarea>
   </details>
-  <button id="btn-enviar" class="boton principal enorme">ENVIAR</button>
+  <p class="pregunta">Toca para enviar:</p>
+  <div class="eleccion">
+    <button class="boton tipo" data-tipo="ENTRADA">ENTRADA</button>
+    <button class="boton tipo" data-tipo="SALIDA">SALIDA</button>
+  </div>
   <button class="boton secundario" id="btn-repetir">Repetir foto</button>
 </section>
 

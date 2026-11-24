@@ -13,6 +13,7 @@ import pe.loayza.cronograma.modelo.verificacion.VerificacionDispositivo;
 import pe.loayza.cronograma.modelo.verificacion.VerificacionFrescura;
 import pe.loayza.cronograma.modelo.verificacion.VerificacionGeocerca;
 import pe.loayza.cronograma.modelo.verificacion.VerificacionIntervaloMinimo;
+import pe.loayza.cronograma.modelo.verificacion.VerificacionSecuencia;
 import pe.loayza.cronograma.modelo.verificacion.VerificacionTrabajadoraValidada;
 
 /**
@@ -42,7 +43,8 @@ public class FabricaDeVerificaciones {
         return new VerificacionCompuesta("Antifraude")
                 .agregar(new VerificacionCompuesta("Tiempo")
                         .agregar(conEvidencia(new VerificacionFrescura(tokens, reglas.vidaToken())))
-                        .agregar(conEvidencia(new VerificacionIntervaloMinimo(marcaciones, reglas.intervaloMinimo()))))
+                        .agregar(conEvidencia(new VerificacionIntervaloMinimo(marcaciones, reglas.intervaloMinimo())))
+                        .agregar(conEvidencia(new VerificacionSecuencia())))
                 .agregar(new VerificacionCompuesta("Ubicación")
                         .agregar(conEvidencia(new VerificacionGeocerca(reglas.precisionMaxima()))))
                 .agregar(new VerificacionCompuesta("Identidad")

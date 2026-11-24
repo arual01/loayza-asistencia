@@ -18,5 +18,6 @@ public record SolicitudMarcacion(
         Integer dispositivoId,
         String firma,
         byte[] foto,
-        String fotoMime) {
+        String fotoMime,
+        TipoMarcacion tipo) {          // lo que ELLA eligió: entrada o salida (puede ser null)
 }

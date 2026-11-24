@@ -11,7 +11,7 @@ import java.util.List;
  * árbol antifraude:
  *
  *   Antifraude
- *   ├── Tiempo     → Frescura de la foto, Intervalo mínimo
+ *   ├── Tiempo     → Frescura de la foto, Intervalo mínimo, Entrada/salida
  *   ├── Ubicación  → Geocerca
  *   └── Identidad  → Celular activado, Trabajadora validada
  *

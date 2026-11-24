@@ -110,7 +110,8 @@ public class ApiController {
                                      @RequestParam(required = false) Long horaDispositivo,
                                      @RequestParam(required = false) String nota,
                                      @RequestParam(required = false) Integer dispositivoId,
-                                     @RequestParam(required = false) String firma) throws IOException {
+                                     @RequestParam(required = false) String firma,
+                                     @RequestParam(required = false) String tipo) throws IOException {
         if (foto.isEmpty() || foto.getSize() > MAX_FOTO) {
             throw new IllegalArgumentException("La foto no llegó bien. Inténtalo otra vez.");
         }
@@ -120,7 +121,7 @@ public class ApiController {
         }
         SolicitudMarcacion s = new SolicitudMarcacion(trabajadoraId, sedeId, token, latitud, longitud, precision,
                 horaDispositivo == null ? null : Instant.ofEpochMilli(horaDispositivo),
-                nota == null ? "" : nota.trim(), dispositivoId, firma, foto.getBytes(), mime);
+                nota == null ? "" : nota.trim(), dispositivoId, firma, foto.getBytes(), mime, tipoElegido(tipo));
         return servicio.marcar(s);
     }
 
@@ -140,6 +141,15 @@ public class ApiController {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<Map<String, String>> invalida(IllegalArgumentException e) {
         return ResponseEntity.badRequest().body(Map.of("mensaje", e.getMessage()));
+    }
+
+    private static TipoMarcacion tipoElegido(String tipo) {
+        if (tipo == null || tipo.isBlank()) return null;
+        try {
+            return TipoMarcacion.valueOf(tipo.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("Elige entrada o salida");
+        }
     }
 
     private static String limpiar(String texto) {

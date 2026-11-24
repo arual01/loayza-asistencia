@@ -7,7 +7,10 @@
 2. Celular: la app abierta en la pantalla de la foto, con tu nombre ya elegido.
 3. Proyector: la laptop con el panel a pantalla completa.
 4. Respaldo: túnel local listo (`ejecutar-local.cmd`) y el vídeo de la demo en el
-   escritorio.
+   escritorio. **Levantar el túnel al menos 10 minutos antes y no abrir su URL hasta 2
+   minutos después**: si se consulta antes de que exista, la red guarda un «no existe» en
+   caché durante varios minutos. En la laptop, el panel siempre puede abrirse por
+   `http://localhost:8080/<ruta>`.
 5. Datos del celular encendidos (hotspot) por si falla el wifi.
 
 ---
@@ -23,7 +26,7 @@ ODS 8: trabajo decente — asistencia justa y auditable.
 
 ## 1:00 – 3:00 · Demo en vivo
 
-1. **En el celular:** foto → **ENVIAR ENTRADA**. «Sede, nombre, foto, enviar. Desde la
+1. **En el celular:** foto → toca **ENTRADA**. «Ella elige entrada o salida; el sistema resalta la que espera. Desde la
    segunda vez son dos toques.»
 2. **En el proyector:** la tarjeta aparece sola. «Esto es el patrón **Observer**: el
    servicio no sabe que este panel existe; sólo avisa al publicador, y el panel está

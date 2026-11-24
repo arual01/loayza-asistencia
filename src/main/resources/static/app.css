@@ -39,6 +39,12 @@ h1 { font-size: 28px; margin: 6px 0 2px; }
 .boton.secundario { background: #fff; color: var(--tx); border: 2px solid var(--linea); }
 .boton.enorme { min-height: 88px; font-size: 28px; letter-spacing: .02em; }
 .boton:disabled { opacity: .55; }
+.pregunta { margin: 6px 0 -4px; font-weight: 700; color: var(--tx2); }
+.eleccion { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.boton.tipo { min-height: 104px; font-size: 25px; font-weight: 800; background: #fff; color: var(--marca); border: 3px solid var(--marca); }
+.boton.tipo.sugerido { background: var(--marca); color: #fff; }
+.boton.tipo.sugerido::after { content: "✓"; margin-left: 8px; }
+.boton.tipo:active { transform: scale(.97); }
 .oculto { display: none !important; }
 
 .oscura { background: #0b0f12; max-width: none; padding-left: 0; padding-right: 0; }

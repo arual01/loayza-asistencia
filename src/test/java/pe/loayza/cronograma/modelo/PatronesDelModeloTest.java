@@ -41,8 +41,23 @@ class PatronesDelModeloTest {
     }
 
     private static ContextoVerificacion contexto(Trabajadora t, Double lat, Double lon, Double precision) {
-        SolicitudMarcacion s = new SolicitudMarcacion(t.id(), 7, null, lat, lon, precision, null, "", null, null, new byte[1], "image/jpeg");
-        return new ContextoVerificacion(s, t, MIRAFLORES, Instant.now());
+        return contexto(t, lat, lon, precision, null, TipoMarcacion.ENTRADA);
+    }
+
+    private static ContextoVerificacion contexto(Trabajadora t, Double lat, Double lon, Double precision,
+                                                 TipoMarcacion elegido, TipoMarcacion esperado) {
+        SolicitudMarcacion s = new SolicitudMarcacion(t.id(), 7, null, lat, lon, precision, null, "", null, null,
+                new byte[1], "image/jpeg", elegido);
+        return new ContextoVerificacion(s, t, MIRAFLORES, Instant.now(), esperado);
+    }
+
+    @Test
+    @DisplayName("Secuencia: ella elige; una salida sin entrada previa va a revisión, no se bloquea")
+    void secuencia() {
+        var v = new pe.loayza.cronograma.modelo.verificacion.VerificacionSecuencia();
+        assertEquals(Veredicto.OK, v.verificar(contexto(DANIELA, null, null, null, TipoMarcacion.SALIDA, TipoMarcacion.SALIDA)).veredicto());
+        assertEquals(Veredicto.DUDA, v.verificar(contexto(DANIELA, null, null, null, TipoMarcacion.SALIDA, TipoMarcacion.ENTRADA)).veredicto());
+        assertEquals(Veredicto.OK, v.verificar(contexto(DANIELA, null, null, null, null, TipoMarcacion.ENTRADA)).veredicto());
     }
 
     @Test

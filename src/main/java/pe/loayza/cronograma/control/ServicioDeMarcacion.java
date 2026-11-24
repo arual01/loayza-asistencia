@@ -38,7 +38,7 @@ import pe.loayza.cronograma.vista.observador.PublicadorDeMarcaciones;
  * llamada, {@link #marcar}, y no conoce ninguno de los pasos de la tubería:
  *
  *   1. Límite diario          (6 marcaciones por día)
- *   2. Entrada o salida       (¿tiene una jornada abierta en esta sede?)
+ *   2. Entrada o salida       (la elige ella; el historial sugiere y se verifica)
  *   3. Verificación           (árbol Composite + Decorator, armado por la Factory)
  *   4. Construcción           (Builder, con la hora del SERVIDOR)
  *   5. Estado inicial         (State: REGISTRADA o EN_REVISION)
@@ -96,11 +96,12 @@ public class ServicioDeMarcacion {
                     + " marcaciones hoy. Si necesitas otra, avisa a la administradora.");
         }
 
-        // 2. Entrada o salida
-        TipoMarcacion tipo = tipoSiguiente(trabajadora.id(), sede.id(), hoy);
+        // 2. Entrada o salida: manda lo que ELLA eligió; el historial sólo sugiere y verifica.
+        TipoMarcacion esperado = tipoSiguiente(trabajadora.id(), sede.id(), hoy);
+        TipoMarcacion tipo = s.tipo() != null ? s.tipo() : esperado;
 
         // 3. Verificaciones antifraude
-        ContextoVerificacion contexto = new ContextoVerificacion(s, trabajadora, sede, ahora);
+        ContextoVerificacion contexto = new ContextoVerificacion(s, trabajadora, sede, ahora, esperado);
         ResultadoVerificacion veredicto = fabrica.crearArbolAntifraude().verificar(contexto);
 
         // 6a. La foto pasa por el Proxy

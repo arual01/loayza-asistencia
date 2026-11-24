@@ -68,7 +68,7 @@ invertido, `INACISTENCIA` mal escrita 13 veces, nombres inconsistentes (dos «LA
 | **Prototype** | `modelo/cronograma/RejillaSemanal.clonar()` | La rejilla base de una semana (días, cabeceras, feriados) es igual para las 7 sedes: se construye una vez y se clona (copia profunda) por sede. |
 | **Builder** | `Marcacion.builder()` | La marcación junta datos de tres fuentes (celular, servidor, verificaciones) y valida que esté completa antes de existir. |
 | **State** | `modelo/estado/EstadoMarcacion` + `EstadoRegistrada`, `EstadoEnRevision`, `EstadoAprobada`, `EstadoRechazada` | Cada estado decide qué transiciones son legales. Aprobar algo rechazado es **imposible**, sin `switch` repetidos. |
-| **Composite** | `modelo/verificacion/Verificacion`, `VerificacionCompuesta` + 5 hojas | Las reglas antifraude forman un árbol (Tiempo, Ubicación, Identidad) que se usa como una sola regla. El veredicto es el peor de sus hijas. |
+| **Composite** | `modelo/verificacion/Verificacion`, `VerificacionCompuesta` + 6 hojas | Las reglas antifraude forman un árbol (Tiempo, Ubicación, Identidad). Ejemplo de extensibilidad: `VerificacionSecuencia` (¿la entrada/salida que eligió cuadra con su historial?) se añadió con una clase y una línea en la fábrica que se usa como una sola regla. El veredicto es el peor de sus hijas. |
 | **Decorator** | `modelo/verificacion/VerificacionConEvidencia` | Envuelve cualquier verificación y guarda su resultado como evidencia, sin modificarla. |
 
 ### Capa Base de datos

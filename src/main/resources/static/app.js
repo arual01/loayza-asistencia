@@ -205,25 +205,23 @@
     return new Promise(res => c.toBlob(res, 'image/jpeg', 0.75));
   }
 
+  const botonesTipo = () => $$('.boton.tipo');
+
+  /** Resalta la opción que sugiere el historial; ella puede tocar cualquiera de las dos. */
+  function sugerir(tipo) {
+    botonesTipo().forEach(b => b.classList.toggle('sugerido', b.dataset.tipo === tipo));
+  }
+
   async function despuesDeCapturar(blob) {
     estado.foto = blob;
+    estado.token = null;
     $('#vista-previa').src = URL.createObjectURL(blob);
-    $('#btn-enviar').textContent = 'ENVIAR';
-    $('#btn-enviar').disabled = true;
+    sugerir(null);
     ir('s-enviar');
-    try {
-      // Token de frescura en el instante de la foto + qué se va a registrar.
-      const [tok, sig] = await Promise.all([
-        api('/api/captura/token', { method: 'POST' }),
-        api(`/api/siguiente?trabajadora=${estado.trabajadoraId}&sede=${estado.sedeId}`),
-      ]);
-      estado.token = tok.token;
-      estado.tipo = sig.tipo;
-      $('#btn-enviar').textContent = 'ENVIAR ' + sig.tipo;
-    } catch (e) {
-      estado.token = null;
-    }
-    $('#btn-enviar').disabled = false;
+    // Token de frescura en el instante de la foto + sugerencia de entrada/salida.
+    api('/api/captura/token', { method: 'POST' }).then(t => { estado.token = t.token; }).catch(() => {});
+    api(`/api/siguiente?trabajadora=${estado.trabajadoraId}&sede=${estado.sedeId}`)
+      .then(s => sugerir(s.tipo)).catch(() => {});
   }
 
   $('#btn-disparar').addEventListener('click', async () => {
@@ -245,11 +243,12 @@
   $('#btn-repetir').addEventListener('click', () => ir('s-foto'));
 
   // ------------------------------------------------------------ 4. enviar
-  async function enviar() {
-    if (estado.enviando || !estado.foto) return;
+  async function enviar(tipo) {
+    if (estado.enviando || !estado.foto || !tipo) return;
     estado.enviando = true;
-    const btn = $('#btn-enviar');
-    btn.disabled = true;
+    estado.tipo = tipo;
+    const btn = botonesTipo().find(b => b.dataset.tipo === tipo);
+    botonesTipo().forEach(b => { b.disabled = true; });
     btn.textContent = 'Enviando…';
     try {
       if (!estado.token) {
@@ -259,6 +258,7 @@
       datos.append('foto', estado.foto, 'foto.jpg');
       datos.append('trabajadoraId', estado.trabajadoraId);
       datos.append('sedeId', estado.sedeId);
+      datos.append('tipo', tipo);
       datos.append('token', estado.token);
       datos.append('horaDispositivo', Date.now());
       datos.append('nota', $('#nota').value.trim());
@@ -293,11 +293,10 @@
       }
     } finally {
       estado.enviando = false;
-      btn.disabled = false;
-      btn.textContent = 'ENVIAR' + (estado.tipo ? ' ' + estado.tipo : '');
+      botonesTipo().forEach(b => { b.disabled = false; b.textContent = b.dataset.tipo; });
     }
   }
-  $('#btn-enviar').addEventListener('click', enviar);
+  botonesTipo().forEach(b => b.addEventListener('click', () => enviar(b.dataset.tipo)));
   $('#btn-volver').addEventListener('click', () => ir('s-foto'));
 
   function mostrarMensaje(titulo, texto, reintentable) {
@@ -306,7 +305,7 @@
     $('#btn-reintentar').classList.toggle('oculto', !reintentable || !estado.foto);
     ir('s-mensaje');
   }
-  $('#btn-reintentar').addEventListener('click', () => { ir('s-enviar'); enviar(); });
+  $('#btn-reintentar').addEventListener('click', () => { ir('s-enviar'); enviar(estado.tipo); });
 
   // ------------------------------------------------------------ llave del celular (sin IMEI)
   // Par de llaves ECDSA generado con WebCrypto como NO EXPORTABLE: la llave privada no se
