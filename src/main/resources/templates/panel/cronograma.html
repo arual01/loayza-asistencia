@@ -15,8 +15,8 @@
           Conteos MAÑANA/TARDE recalculados por la base de datos.</p>
       </div>
       <div class="fila">
-        <a class="btn" th:href="${base + '/cronograma/exportar?sede=' + sedeId + '&semana=' + lunes + '&formato=xlsx'}">Descargar Excel</a>
-        <a class="btn" th:href="${base + '/cronograma/exportar?sede=' + sedeId + '&semana=' + lunes + '&formato=csv'}">CSV</a>
+        <a class="btn" th:href="${base + '/cronograma/exportar?sede=' + sedeId + '&semana=' + lunes.toString() + '&formato=xlsx'}">Descargar Excel</a>
+        <a class="btn" th:href="${base + '/cronograma/exportar?sede=' + sedeId + '&semana=' + lunes.toString() + '&formato=csv'}">CSV</a>
       </div>
     </div>
 
@@ -24,9 +24,9 @@
       <select name="sede" onchange="this.form.submit()">
         <option th:each="s : ${sedes}" th:value="${s.id()}" th:text="${s.nombre()}" th:selected="${s.id() == sedeId}"></option>
       </select>
-      <a class="btn" th:href="${base + '/cronograma?sede=' + sedeId + '&semana=' + anterior}">← Semana anterior</a>
-      <input type="date" name="semana" th:value="${lunes}" onchange="this.form.submit()">
-      <a class="btn" th:href="${base + '/cronograma?sede=' + sedeId + '&semana=' + siguiente}">Semana siguiente →</a>
+      <a class="btn" th:href="${base + '/cronograma?sede=' + sedeId + '&semana=' + anterior.toString()}">← Semana anterior</a>
+      <input type="date" name="semana" th:value="${lunes.toString()}" onchange="this.form.submit()">
+      <a class="btn" th:href="${base + '/cronograma?sede=' + sedeId + '&semana=' + siguiente.toString()}">Semana siguiente →</a>
     </form>
 
     <div class="tabla">

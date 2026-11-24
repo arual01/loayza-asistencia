@@ -35,8 +35,8 @@
       </div>
       <div class="fila">
         <label>Tipo <select name="tipo"><option value="ENTRADA">Entrada</option><option value="SALIDA">Salida</option></select></label>
-        <label>Fecha <input type="date" name="fecha" th:value="${hoy}" required></label>
-        <label>Hora <input type="time" name="hora" th:value="${ahora}" required></label>
+        <label>Fecha <input type="date" name="fecha" th:value="${hoy.toString()}" required></label>
+        <label>Hora <input type="time" name="hora" th:value="${ahora.toString()}" required></label>
       </div>
       <label>Motivo <input name="motivo" placeholder="Ej.: celular sin batería" required></label>
       <button class="btn primario" type="submit">Registrar</button>

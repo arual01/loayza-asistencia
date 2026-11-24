@@ -16,10 +16,10 @@
     </div>
     <div class="fila">
       <form method="get" th:action="${base}" class="fila">
-        <input type="date" name="fecha" th:value="${fecha}" onchange="this.form.submit()">
+        <input type="date" name="fecha" th:value="${fecha.toString()}" onchange="this.form.submit()">
       </form>
-      <a class="btn" th:href="${base + '/exportar/dia?fecha=' + fecha + '&formato=xlsx'}">Excel</a>
-      <a class="btn" th:href="${base + '/exportar/dia?fecha=' + fecha + '&formato=csv'}">CSV</a>
+      <a class="btn" th:href="${base + '/exportar/dia?fecha=' + fecha.toString() + '&formato=xlsx'}">Excel</a>
+      <a class="btn" th:href="${base + '/exportar/dia?fecha=' + fecha.toString() + '&formato=csv'}">CSV</a>
     </div>
   </div>
 
