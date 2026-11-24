@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{panel/fragmentos :: cabeza('Ingreso')}"></head>
+<body>
+<main style="max-width:380px; padding-top:12vh">
+  <div class="card">
+    <h1>Panel de administración</h1>
+    <p class="sub">Podología Loayza · Control de asistencia</p>
+    <div class="aviso error" th:if="${param.error}">Usuario o contraseña incorrectos.</div>
+    <div class="aviso ok" th:if="${param.salio}">Sesión cerrada.</div>
+    <form th:action="${base + '/login'}" method="post" class="grid">
+      <label>Usuario <input name="username" autocomplete="username" required autofocus></label>
+      <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>
+      <button class="btn primario" type="submit">Ingresar</button>
+    </form>
+  </div>
+</main>
+</body>
+</html>

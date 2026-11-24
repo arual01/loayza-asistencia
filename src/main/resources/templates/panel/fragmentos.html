@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="cabeza(titulo)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title th:text="${titulo} + ' · Panel Loayza'">Panel</title>
+  <link rel="icon" href="/icono.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/panel.css">
+</head>
+<body>
+
+<header th:fragment="menu" class="top">
+  <div class="marca">Podología Loayza · Asistencia</div>
+  <nav>
+    <a th:href="${base}" th:classappend="${seccion == 'inicio'} ? 'activa'">En vivo</a>
+    <a th:href="${base + '/revision'}" th:classappend="${seccion == 'revision'} ? 'activa'">Revisión</a>
+    <a th:href="${base + '/cronograma'}" th:classappend="${seccion == 'cronograma'} ? 'activa'">Cronograma</a>
+    <a th:href="${base + '/padron'}" th:classappend="${seccion == 'padron'} ? 'activa'">Padrón</a>
+    <a th:href="${base + '/sedes'}" th:classappend="${seccion == 'sedes'} ? 'activa'">Sedes</a>
+    <a th:href="${base + '/celulares'}" th:classappend="${seccion == 'celulares'} ? 'activa'">Celulares</a>
+  </nav>
+  <form th:action="${base + '/salir'}" method="post"><button type="submit">Salir</button></form>
+</header>
+
+<div th:fragment="avisos">
+  <div class="aviso ok" th:if="${ok}" th:text="${ok}"></div>
+  <div class="aviso error" th:if="${error}" th:text="${error}"></div>
+</div>
+
+<div th:fragment="zoom">
+  <dialog class="zoom" id="zoom"><img alt="Foto de la marcación"></dialog>
+  <script>
+    document.addEventListener('click', e => {
+      const img = e.target.closest('img[data-zoom]');
+      const d = document.getElementById('zoom');
+      if (img) { d.querySelector('img').src = img.src; d.showModal(); }
+      else if (e.target.closest('#zoom')) d.close();
+    });
+  </script>
+</div>
+
+</body>
+</html>

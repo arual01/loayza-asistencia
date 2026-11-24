@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{panel/fragmentos :: cabeza('En vivo')}"></head>
+<body>
+<header th:replace="~{panel/fragmentos :: menu}"></header>
+<main>
+  <div th:replace="~{panel/fragmentos :: avisos}"></div>
+
+  <div class="fila entre">
+    <div>
+      <h1 th:text="${esHoy} ? 'Marcaciones de hoy' : 'Marcaciones del ' + ${fecha}">Marcaciones de hoy</h1>
+      <p class="sub">
+        <span th:if="${esHoy}" class="envivo" id="estado-vivo">En vivo</span>
+        <span th:text="${fecha}"></span>
+      </p>
+    </div>
+    <div class="fila">
+      <form method="get" th:action="${base}" class="fila">
+        <input type="date" name="fecha" th:value="${fecha}" onchange="this.form.submit()">
+      </form>
+      <a class="btn" th:href="${base + '/exportar/dia?fecha=' + fecha + '&formato=xlsx'}">Excel</a>
+      <a class="btn" th:href="${base + '/exportar/dia?fecha=' + fecha + '&formato=csv'}">CSV</a>
+    </div>
+  </div>
+
+  <div class="grid resumen">
+    <div class="card" th:each="r : ${resumen}" th:attr="data-sede=${r.sedeId()}">
+      <small th:text="${r.sede()}">Sede</small>
+      <b class="n-marcaciones" th:text="${r.marcaciones()}">0</b>
+      <small><span class="n-presentes" th:text="${r.presentes()}">0</span> personas ·
+        <span th:text="${r.enRevision()}">0</span> en revisión</small>
+    </div>
+    <div class="card" th:if="${rechazos > 0}">
+      <small>Intentos rechazados</small>
+      <b th:text="${rechazos}" style="color:var(--bad)">0</b>
+      <small>superaron el límite diario</small>
+    </div>
+  </div>
+
+  <div class="grid feed" id="feed">
+    <div class="card marca-card" th:each="m : ${marcaciones}">
+      <img th:if="${m.fotoId()}" th:src="${base + '/fotos/' + m.fotoId()}" data-zoom alt="Foto" loading="lazy">
+      <div th:unless="${m.fotoId()}" class="sinfoto">Registro manual</div>
+      <div>
+        <div class="nombre" th:text="${m.trabajadora()}">Nombre</div>
+        <div class="meta"><span th:text="${m.tipoLegible()}"></span> · <b th:text="${m.horaLegible()}"></b></div>
+        <div class="meta"><span th:text="${m.sede()}"></span> · <span th:text="${m.rolLegible()}"></span></div>
+        <span class="chip" th:classappend="${m.estado()}" th:text="${m.estadoLegible()}"></span>
+        <ul class="alertas">
+          <li th:each="e : ${evidencias.get(m.id())}" th:unless="${e.esOk()}" th:text="${e.detalle()}"></li>
+        </ul>
+        <div class="meta" th:if="${!#strings.isEmpty(m.nota())}" th:text="'“' + ${m.nota()} + '”'"></div>
+        <a th:if="${m.estado() == 'EN_REVISION'}" th:href="${base + '/revision'}" class="meta">Revisar →</a>
+      </div>
+    </div>
+  </div>
+  <p class="vacio" id="vacio" th:if="${#lists.isEmpty(marcaciones)}">Todavía no hay marcaciones. Cuando alguien marque, aparecerá aquí al instante.</p>
+</main>
+<div th:replace="~{panel/fragmentos :: zoom}"></div>
+
+<script th:if="${esHoy}" th:inline="javascript">
+  const base = /*[[${base}]]*/ '';
+  const estados = { REGISTRADA: 'Registrada', EN_REVISION: 'En revisión', APROBADA: 'Aprobada', RECHAZADA: 'Rechazada' };
+  const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+  function conectar() {
+    const indicador = document.getElementById('estado-vivo');
+    const fuente = new EventSource(base + '/en-vivo');
+    fuente.onopen = () => { indicador.textContent = 'En vivo'; indicador.classList.remove('caido'); };
+    fuente.onerror = () => { indicador.textContent = 'Reconectando…'; indicador.classList.add('caido'); };
+    fuente.addEventListener('marcacion', ev => {
+      const m = JSON.parse(ev.data);
+      document.getElementById('vacio')?.remove();
+      const card = document.createElement('div');
+      card.className = 'card marca-card nueva';
+      card.innerHTML =
+        (m.fotoId ? `<img src="${base}/fotos/${m.fotoId}" data-zoom alt="Foto">` : '<div class="sinfoto">Registro manual</div>') +
+        `<div><div class="nombre">${esc(m.trabajadora)}</div>
+          <div class="meta">${esc(m.tipo)} · <b>${esc(m.hora)}</b></div>
+          <div class="meta">${esc(m.sede)} · ${esc(m.rol)}</div>
+          <span class="chip ${esc(m.estado)}">${estados[m.estado] || esc(m.estado)}</span>
+          <ul class="alertas">${(m.alertas || []).map(a => `<li>${esc(a)}</li>`).join('')}</ul>
+          ${m.nota ? `<div class="meta">“${esc(m.nota)}”</div>` : ''}
+          ${m.estado === 'EN_REVISION' ? `<a href="${base}/revision" class="meta">Revisar →</a>` : ''}
+        </div>`;
+      document.getElementById('feed').prepend(card);
+      const resumen = document.querySelector(`[data-sede="${m.sedeId}"] .n-marcaciones`);
+      if (resumen) resumen.textContent = Number(resumen.textContent) + 1;
+    });
+  }
+  conectar();
+</script>
+</body>
+</html>

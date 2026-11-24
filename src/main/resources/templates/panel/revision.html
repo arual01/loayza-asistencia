@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{panel/fragmentos :: cabeza('Revisión')}"></head>
+<body>
+<header th:replace="~{panel/fragmentos :: menu}"></header>
+<main>
+  <div th:replace="~{panel/fragmentos :: avisos}"></div>
+  <h1>Cola de revisión</h1>
+  <p class="sub">Marcaciones que alguna verificación dejó en duda. No cuentan en el cronograma hasta que decidas.
+    Nada se borra: rechazar conserva la evidencia, y toda acción se puede deshacer.</p>
+
+  <div class="grid revision">
+    <div class="card" th:each="m : ${marcaciones}">
+      <img th:if="${m.fotoId()}" th:src="${base + '/fotos/' + m.fotoId()}" data-zoom alt="Foto">
+      <div>
+        <div class="fila entre">
+          <div>
+            <div style="font-size:18px; font-weight:700" th:text="${m.trabajadora()}">Nombre</div>
+            <div class="sub" style="margin:0">
+              <b th:text="${m.tipoLegible()}"></b> · <span th:text="${m.horaLegible()}"></span> ·
+              <span th:text="${m.fecha()}"></span> · <span th:text="${m.sede()}"></span> ·
+              <span th:text="${m.rolLegible()}"></span>
+            </div>
+          </div>
+          <span class="chip EN_REVISION">En revisión</span>
+        </div>
+        <ul class="evid">
+          <li th:each="e : ${evidencias.get(m.id())}" th:class="${e.veredicto().name()}">
+            <b th:text="${e.nombre()}"></b>: <span th:text="${e.detalle()}"></span>
+          </li>
+        </ul>
+        <p th:if="${!#strings.isEmpty(m.nota())}" class="meta" th:text="'Nota: “' + ${m.nota()} + '”'"></p>
+        <div class="fila">
+          <form method="post" th:action="${base + '/marcaciones/' + m.id() + '/aprobar'}">
+            <button class="btn ok" type="submit">Aprobar</button>
+          </form>
+          <form method="post" th:action="${base + '/marcaciones/' + m.id() + '/rechazar'}">
+            <button class="btn malo" type="submit">Rechazar</button>
+          </form>
+          <form method="post" th:action="${base + '/marcaciones/' + m.id() + '/corregir'}" class="fila">
+            <input type="time" name="hora" th:value="${m.hhmm()}" required>
+            <button class="btn" type="submit">Corregir hora</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="vacio" th:if="${#lists.isEmpty(marcaciones)}">No hay nada pendiente. 🎉</p>
+
+  <h2 style="margin-top:34px; font-size:18px">Últimas acciones</h2>
+  <p class="sub">Cada intervención queda registrada (patrón Command) con el estado anterior guardado (Memento).</p>
+  <div class="tabla">
+    <table>
+      <thead><tr><th>Cuándo</th><th>Quién</th><th>Trabajadora</th><th>Acción</th><th></th></tr></thead>
+      <tbody>
+      <tr th:each="a : ${acciones}">
+        <td th:text="${a.cuando()}"></td>
+        <td th:text="${a.administradora()}"></td>
+        <td th:text="${a.trabajadora()}"></td>
+        <td th:text="${a.descripcion()}"></td>
+        <td>
+          <span th:if="${a.deshecha()}" class="chip RECHAZADA">Deshecha</span>
+          <form th:unless="${a.deshecha()}" method="post" th:action="${base + '/acciones/' + a.id() + '/deshacer'}">
+            <button class="btn chico" type="submit">Deshacer</button>
+          </form>
+        </td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(acciones)}"><td colspan="5" class="vacio">Aún no hay acciones.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+<div th:replace="~{panel/fragmentos :: zoom}"></div>
+</body>
+</html>

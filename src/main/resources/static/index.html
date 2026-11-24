@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f6e66">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Asistencia">
+  <meta name="mobile-web-app-capable" content="yes">
+  <title>Asistencia · Podología Loayza</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icono.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icono-180.png">
+  <link rel="stylesheet" href="/app.css">
+</head>
+<body>
+
+<!-- Cargando -->
+<section id="s-cargando" class="pantalla activa centro">
+  <div class="logo">🦶</div>
+  <p class="grande">Cargando…</p>
+</section>
+
+<!-- 1. Sede -->
+<section id="s-sede" class="pantalla">
+  <h1>¿En qué sede estás?</h1>
+  <div id="lista-sedes" class="botonera"></div>
+  <button class="enlace pie" data-ir="s-activar">Activar este celular</button>
+</section>
+
+<!-- 2. Nombre -->
+<section id="s-nombre" class="pantalla">
+  <div class="barra">
+    <span>Sede <b class="txt-sede"></b></span>
+    <button class="enlace" data-ir="s-sede">cambiar</button>
+  </div>
+  <h1>¿Quién eres?</h1>
+  <input id="buscador" class="buscador" type="search" placeholder="🔍  Busca tu nombre" autocomplete="off" autocapitalize="words">
+  <div id="lista-nombres" class="lista"></div>
+  <button class="boton secundario" data-ir="s-nueva">＋ No estoy en la lista</button>
+</section>
+
+<!-- 2b. Registrarse -->
+<section id="s-nueva" class="pantalla">
+  <div class="barra"><button class="enlace" data-ir="s-nombre">← volver</button></div>
+  <h1>Escribe tu nombre</h1>
+  <p class="ayuda">Sólo esta vez. Luego aparecerás en la lista.</p>
+  <input id="nueva-nombres" class="campo" placeholder="Nombre" autocomplete="given-name" autocapitalize="words">
+  <input id="nueva-apellidos" class="campo" placeholder="Apellido" autocomplete="family-name" autocapitalize="words">
+  <button id="btn-registrarme" class="boton principal">Continuar</button>
+</section>
+
+<!-- 3. Foto -->
+<section id="s-foto" class="pantalla oscura">
+  <div class="barra clara">
+    <span><b class="txt-nombre"></b> · <span class="txt-sede"></span></span>
+    <button class="enlace" data-ir="s-nombre">¿No eres tú?</button>
+  </div>
+  <div class="visor">
+    <video id="video" autoplay playsinline muted></video>
+    <div class="ovalo"></div>
+    <p class="instruccion">Mira a la cámara</p>
+  </div>
+  <div class="disparo">
+    <button id="btn-disparar" class="obturador" aria-label="Tomar foto"></button>
+    <label id="btn-alterno" class="boton principal oculto">
+      📷 Abrir cámara
+      <input id="archivo" type="file" accept="image/*" capture="user" hidden>
+    </label>
+  </div>
+</section>
+
+<!-- 4. Enviar -->
+<section id="s-enviar" class="pantalla">
+  <div class="resumen">
+    <img id="vista-previa" alt="Tu foto">
+    <div>
+      <div class="grande"><b class="txt-nombre"></b></div>
+      <div>Sede <b class="txt-sede"></b></div>
+    </div>
+  </div>
+  <details class="nota">
+    <summary>Agregar una nota (opcional)</summary>
+    <textarea id="nota" maxlength="300" rows="3" placeholder="Ej.: llegué tarde por el tráfico"></textarea>
+  </details>
+  <button id="btn-enviar" class="boton principal enorme">ENVIAR</button>
+  <button class="boton secundario" id="btn-repetir">Repetir foto</button>
+</section>
+
+<!-- 5. Listo -->
+<section id="s-listo" class="pantalla centro exito">
+  <div class="check">✓</div>
+  <h1 id="listo-titulo">¡Listo!</h1>
+  <p class="grande" id="listo-detalle"></p>
+  <p id="listo-sede"></p>
+  <button class="boton secundario" id="btn-volver">Volver</button>
+</section>
+
+<!-- Mensaje (error, sin señal, límite) -->
+<section id="s-mensaje" class="pantalla centro">
+  <div class="check alerta">!</div>
+  <h1 id="msg-titulo">No se pudo enviar</h1>
+  <p class="grande" id="msg-texto"></p>
+  <button class="boton principal" id="btn-reintentar">Intentar otra vez</button>
+  <button class="boton secundario" data-ir="s-foto">Volver</button>
+</section>
+
+<!-- Activar celular -->
+<section id="s-activar" class="pantalla">
+  <div class="barra"><button class="enlace" data-ir="s-sede">← volver</button></div>
+  <h1>Activar este celular</h1>
+  <p class="ayuda">Escribe el código de 6 números que te muestra la administradora.</p>
+  <input id="codigo" class="campo codigo" inputmode="numeric" maxlength="6" placeholder="000000">
+  <button id="btn-activar" class="boton principal">Activar</button>
+  <p id="activar-estado" class="ayuda"></p>
+</section>
+
+<canvas id="lienzo" hidden></canvas>
+<script src="/app.js"></script>
+</body>
+</html>

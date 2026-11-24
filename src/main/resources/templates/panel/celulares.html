@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{panel/fragmentos :: cabeza('Celulares')}"></head>
+<body>
+<header th:replace="~{panel/fragmentos :: menu}"></header>
+<main>
+  <div th:replace="~{panel/fragmentos :: avisos}"></div>
+  <h1>Celulares activados</h1>
+  <p class="sub">Un celular activado firma cada marcación con una llave que vive sólo dentro de él y no se puede copiar
+    (no se usa el IMEI: el navegador no lo expone). Un celular sin activar puede marcar igual, pero su marcación va a revisión.</p>
+
+  <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-bottom:20px">
+    <form class="card grid" method="post" th:action="${base + '/celulares/codigo'}">
+      <b>Activar un celular</b>
+      <label>Nombre del celular <input name="etiqueta" placeholder="Ej.: Celular de Daniela · Tablet Lince"></label>
+      <button class="btn primario" type="submit">Generar código QR</button>
+      <small class="sub" style="margin:0">Escanéalo con la cámara del celular. Vale <b th:text="${vidaMinutos}">15</b> minutos y un solo uso.
+        En iPhone, ábrelo y luego «Agregar a pantalla de inicio».</small>
+    </form>
+
+    <div class="card qr" th:if="${codigo}">
+      <b th:text="${#strings.isEmpty(etiqueta)} ? 'Código de activación' : ${etiqueta}"></b>
+      <div><img th:src="${qr}" alt="Código QR de activación"></div>
+      <div class="codigo" th:text="${codigo}">000000</div>
+      <small class="sub">Si la cámara no lee el QR: abre la app en el celular, toca «Activar este celular» y escribe el código.</small>
+    </div>
+  </div>
+
+  <div class="tabla">
+    <table>
+      <thead><tr><th>Celular</th><th>Activado</th><th>Último uso</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+      <tr th:each="d : ${dispositivos}">
+        <td th:text="${d.etiqueta()}"></td>
+        <td th:text="${d.activadoLegible()}"></td>
+        <td th:text="${d.usoLegible()}"></td>
+        <td><span class="chip" th:classappend="${d.revocado()} ? 'BAJA' : 'ACTIVA'" th:text="${d.revocado()} ? 'Dado de baja' : 'Activo'"></span></td>
+        <td>
+          <form th:unless="${d.revocado()}" method="post" th:action="${base + '/celulares/' + d.id() + '/revocar'}"
+                onsubmit="return confirm('¿Dar de baja este celular? Sus marcaciones irán a revisión.')">
+            <button class="btn chico malo" type="submit">Dar de baja</button>
+          </form>
+        </td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(dispositivos)}"><td colspan="5" class="vacio">Ningún celular activado todavía.</td></tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{panel/fragmentos :: cabeza('Padrón')}"></head>
+<body>
+<header th:replace="~{panel/fragmentos :: menu}"></header>
+<main>
+  <div th:replace="~{panel/fragmentos :: avisos}"></div>
+  <h1>Padrón de trabajadoras</h1>
+  <p class="sub">Las que se registraron solas con el botón «+» aparecen primero, <b>por validar</b>.</p>
+
+  <div class="grid" style="grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); margin-bottom:20px">
+    <form class="card grid" method="post" th:action="${base + '/padron'}">
+      <b>Agregar trabajadora</b>
+      <div class="fila">
+        <label>Nombres <input name="nombres" required></label>
+        <label>Apellidos <input name="apellidos"></label>
+      </div>
+      <div class="fila">
+        <label>Rol <select name="rol"><option value="PODOLOGA">Podóloga</option><option value="CAJERA">Cajera</option></select></label>
+        <label>Sede <select name="sedeId"><option th:each="s : ${sedes}" th:value="${s.id()}" th:text="${s.nombre()}"></option></select></label>
+      </div>
+      <button class="btn primario" type="submit">Agregar</button>
+    </form>
+
+    <form class="card grid" method="post" th:action="${base + '/manual'}">
+      <b>Registro manual</b>
+      <small class="sub" style="margin:0">Cuando no pudo marcar (sin batería, sin señal). Queda como <b>manual</b>, nunca como verificada.</small>
+      <div class="fila">
+        <label>Trabajadora
+          <select name="trabajadoraId" required>
+            <option th:each="t : ${trabajadoras}" th:unless="${t.deBaja()}" th:value="${t.id()}" th:text="${t.nombreCompleto()}"></option>
+          </select>
+        </label>
+        <label>Sede <select name="sedeId"><option th:each="s : ${sedes}" th:value="${s.id()}" th:text="${s.nombre()}"></option></select></label>
+      </div>
+      <div class="fila">
+        <label>Tipo <select name="tipo"><option value="ENTRADA">Entrada</option><option value="SALIDA">Salida</option></select></label>
+        <label>Fecha <input type="date" name="fecha" th:value="${hoy}" required></label>
+        <label>Hora <input type="time" name="hora" th:value="${ahora}" required></label>
+      </div>
+      <label>Motivo <input name="motivo" placeholder="Ej.: celular sin batería" required></label>
+      <button class="btn primario" type="submit">Registrar</button>
+    </form>
+  </div>
+
+  <div class="tabla">
+    <table>
+      <thead><tr><th>Estado</th><th>Nombres</th><th>Apellidos</th><th>Rol</th><th>Sede</th><th></th><th></th></tr></thead>
+      <tbody>
+      <tr th:each="t : ${trabajadoras}">
+        <td><span class="chip" th:classappend="${t.estado()}"
+                  th:text="${t.porValidar()} ? 'Por validar' : (${t.deBaja()} ? 'De baja' : 'Activa')"></span></td>
+        <td><input name="nombres" th:value="${t.nombres()}" th:attr="form=${'f' + t.id()}" size="12"></td>
+        <td><input name="apellidos" th:value="${t.apellidos()}" th:attr="form=${'f' + t.id()}" size="12"></td>
+        <td>
+          <select name="rol" th:attr="form=${'f' + t.id()}">
+            <option value="PODOLOGA" th:selected="${t.rol() == 'PODOLOGA'}">Podóloga</option>
+            <option value="CAJERA" th:selected="${t.rol() == 'CAJERA'}">Cajera</option>
+          </select>
+        </td>
+        <td>
+          <select name="sedeId" th:attr="form=${'f' + t.id()}">
+            <option th:each="s : ${sedes}" th:value="${s.id()}" th:text="${s.nombre()}" th:selected="${s.id() == t.sedeId()}"></option>
+          </select>
+        </td>
+        <td>
+          <form method="post" th:action="${base + '/padron/' + t.id()}" th:id="${'f' + t.id()}">
+            <button class="btn chico" type="submit">Guardar</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" th:action="${base + '/padron/' + t.id() + '/estado'}">
+            <input type="hidden" name="estado" th:value="${t.deBaja() or t.porValidar()} ? 'ACTIVA' : 'BAJA'">
+            <button class="btn chico" th:classappend="${t.porValidar()} ? 'ok' : (${t.deBaja()} ? '' : 'malo')" type="submit"
+                    th:text="${t.porValidar()} ? 'Validar' : (${t.deBaja()} ? 'Reactivar' : 'Dar de baja')"></button>
+          </form>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

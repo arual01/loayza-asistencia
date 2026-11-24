@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{panel/fragmentos :: cabeza('Cronograma')}"></head>
+<body>
+<header th:replace="~{panel/fragmentos :: menu}"></header>
+<main>
+  <div th:replace="~{panel/fragmentos :: avisos}"></div>
+  <p class="vacio" th:if="${#lists.isEmpty(sedes)}">No hay sedes activas. Créalas en «Sedes».</p>
+
+  <th:block th:if="${rejilla != null}">
+    <div class="fila entre">
+      <div>
+        <h1 th:text="'Horario personal ' + ${rejilla.sede()}">Horario</h1>
+        <p class="sub"><span th:text="${rejilla.etiquetaMes()}"></span> · semana del <span th:text="${lunes}"></span>.
+          Conteos MAÑANA/TARDE recalculados por la base de datos.</p>
+      </div>
+      <div class="fila">
+        <a class="btn" th:href="${base + '/cronograma/exportar?sede=' + sedeId + '&semana=' + lunes + '&formato=xlsx'}">Descargar Excel</a>
+        <a class="btn" th:href="${base + '/cronograma/exportar?sede=' + sedeId + '&semana=' + lunes + '&formato=csv'}">CSV</a>
+      </div>
+    </div>
+
+    <form method="get" th:action="${base + '/cronograma'}" class="fila" style="margin-bottom:14px">
+      <select name="sede" onchange="this.form.submit()">
+        <option th:each="s : ${sedes}" th:value="${s.id()}" th:text="${s.nombre()}" th:selected="${s.id() == sedeId}"></option>
+      </select>
+      <a class="btn" th:href="${base + '/cronograma?sede=' + sedeId + '&semana=' + anterior}">← Semana anterior</a>
+      <input type="date" name="semana" th:value="${lunes}" onchange="this.form.submit()">
+      <a class="btn" th:href="${base + '/cronograma?sede=' + sedeId + '&semana=' + siguiente}">Semana siguiente →</a>
+    </form>
+
+    <div class="tabla">
+      <table class="rejilla">
+        <thead>
+        <tr>
+          <th>Personal</th><th>Rol</th>
+          <th th:each="c, i : ${rejilla.cabeceras()}">
+            <span th:text="${c}"></span>
+            <div th:if="${rejilla.feriado(i.index) != null}" style="text-transform:none; color:#5b3fc4" th:text="${rejilla.feriado(i.index)}"></div>
+          </th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="f : ${rejilla.filas()}">
+          <td><b th:text="${f.nombre()}"></b></td>
+          <td th:text="${f.rol() == 'CAJERA'} ? 'Cajera' : 'Podóloga'"></td>
+          <td th:each="d : ${#numbers.sequence(0, 6)}"
+              th:with="v=${f.celda(d)}"
+              th:classappend="${v == 'FERIADO'} ? 'feriado' : (${#strings.isEmpty(v)} ? 'vacia')"
+              th:text="${#strings.isEmpty(v)} ? '—' : ${v}"></td>
+        </tr>
+        <tr th:if="${#lists.isEmpty(rejilla.filas())}"><td colspan="9" class="vacio">Sin personal asignado a esta sede.</td></tr>
+        <tr class="total">
+          <td>MAÑANA</td><td></td>
+          <td th:each="d : ${#numbers.sequence(0, 6)}" th:text="${rejilla.manana(d)}"></td>
+        </tr>
+        <tr class="total">
+          <td>TARDE</td><td></td>
+          <td th:each="d : ${#numbers.sequence(0, 6)}" th:text="${rejilla.tarde(d)}"></td>
+        </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="sub" style="margin-top:10px">«—» = sin marcación (el sistema no inventa si fue descanso o falta). «??» = falta la hora de entrada o de salida.</p>
+  </th:block>
+</main>
+</body>
+</html>

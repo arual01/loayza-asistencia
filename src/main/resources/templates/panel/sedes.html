@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{panel/fragmentos :: cabeza('Sedes')}"></head>
+<body>
+<header th:replace="~{panel/fragmentos :: menu}"></header>
+<main>
+  <div th:replace="~{panel/fragmentos :: avisos}"></div>
+  <h1>Sedes</h1>
+  <p class="sub">Las sedes sólo se crean y editan aquí. El radio de la geocerca es configurable <b>por sede</b>:
+    si una sede en piso alto da problemas de GPS, se sube su radio sin tocar las demás.</p>
+
+  <form class="card fila" method="post" th:action="${base + '/sedes'}" style="margin-bottom:18px; align-items:flex-end">
+    <label>Nombre <input name="nombre" required></label>
+    <label>Dirección <input name="direccion" size="30"></label>
+    <label>Latitud <input name="latitud" type="number" step="any" size="10"></label>
+    <label>Longitud <input name="longitud" type="number" step="any" size="10"></label>
+    <label>Radio (m) <input name="radio" type="number" value="200" min="50" max="2000" style="width:90px"></label>
+    <button class="btn primario" type="submit">Agregar sede</button>
+  </form>
+
+  <div class="tabla">
+    <table>
+      <thead><tr><th>Nombre</th><th>Dirección</th><th>Latitud</th><th>Longitud</th><th>Radio (m)</th><th>Activa</th><th></th></tr></thead>
+      <tbody>
+      <tr th:each="s : ${sedes}">
+        <td><input name="nombre" th:value="${s.nombre()}" th:attr="form=${'s' + s.id()}" required></td>
+        <td><input name="direccion" th:value="${s.direccion()}" th:attr="form=${'s' + s.id()}" size="34"></td>
+        <td><input name="latitud" type="number" step="any" th:value="${s.latitud()}" th:attr="form=${'s' + s.id()}" style="width:120px"></td>
+        <td><input name="longitud" type="number" step="any" th:value="${s.longitud()}" th:attr="form=${'s' + s.id()}" style="width:120px"></td>
+        <td><input name="radio" type="number" min="50" max="2000" th:value="${s.radioM()}" th:attr="form=${'s' + s.id()}" style="width:80px"></td>
+        <td><input name="activa" type="checkbox" value="true" th:checked="${s.activa()}" th:attr="form=${'s' + s.id()}"></td>
+        <td>
+          <form method="post" th:action="${base + '/sedes/' + s.id()}" th:id="${'s' + s.id()}">
+            <button class="btn chico" type="submit">Guardar</button>
+          </form>
+        </td>
+      </tr>
+      </tbody>
+    </table>
+  </div>
+</main>
+</body>
+</html>

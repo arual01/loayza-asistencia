@@ -1,0 +1,22 @@
+# Blueprint de Render: un solo servicio sirve la app de marcación, el panel y la API.
+services:
+  - type: web
+    name: loayza-asistencia
+    runtime: docker
+    region: ohio            # misma región que la base de datos en Neon (AWS us-east-2)
+    plan: starter           # de pago: no se suspende por inactividad
+    healthCheckPath: /api/sedes
+    autoDeploy: true
+    envVars:
+      - key: DB_URL         # jdbc:postgresql://<host>/<base>?sslmode=require
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: ADMIN_RUTA     # ruta secreta del panel, p. ej. panel-7f3k9q
+        sync: false
+      - key: ADMIN_USUARIO
+        sync: false
+      - key: ADMIN_CLAVE
+        sync: false
