@@ -52,13 +52,16 @@ invertido, `INACISTENCIA` mal escrita 13 veces, nombres inconsistentes (dos «LA
 | **Memento** | `modelo/memento/RecuerdoDeMarcacion` (memento), `Marcacion` (originador), `GestorDeAcciones` (cuidador) | Guarda el estado previo de la marcación para que `deshacer()` lo restaure, incluso tras reiniciar el servidor. |
 | **Proxy** | `vista/foto/AlmacenFotos` (sujeto), `AlmacenFotosBD` (real), `AlmacenFotosProtegido` (proxy) | Son rostros de personas reales: **sólo una administradora** puede ver una foto, y cada acceso queda registrado. |
 | **Bridge** | `vista/reporte/Reporte` (abstracción), `ReporteSemanalSede`, `ReporteMarcacionesDelDia` × `FormatoSalida` (implementador), `FormatoExcel`, `FormatoCsv` | 2 reportes × 2 formatos con 4 clases, no con una clase por combinación. Un formato nuevo (PDF) sirve para todos los reportes. |
+| **Factory Method** | `vista/reporte/Exportacion` (creador, método `crearFormato()`), `ExportacionExcel`, `ExportacionCsv` (creadores concretos) | Cada subclase decide qué formato crea. Añadir PDF = una subclase nueva; ni el creador ni los controladores cambian. |
+| **Adapter** | `vista/qr/GeneradorQR` (objetivo), `AdaptadorZxing` (adaptador) → `QRCodeWriter` de ZXing (adaptado) | El panel genera los QR de activación sin depender de la librería de terceros; cambiarla es reescribir una sola clase. |
 
 ### Capa Control
 
 | Patrón | Clases | Qué resuelve |
 |---|---|---|
-| **Facade** | `control/ServicioDeMarcacion` | Un único punto de entrada a la tubería de 7 pasos. El controlador REST hace una sola llamada. |
-| **Factory** | `control/FabricaDeVerificaciones`, `control/FabricaDeFormatos`, `vista/comando/FabricaDeAcciones` | Crean objetos sin que quien los usa conozca las clases concretas: el árbol antifraude, el formato de exportación, los comandos (y los reconstruyen desde el historial para deshacer). |
+| **Facade** | `control/ServicioDeMarcacion` | Un único punto de entrada a la tubería (marcar desde la app y registro manual). Los controladores hacen una sola llamada. |
+| **Abstract Factory** | `control/canal/FabricaDeCanal` (fábrica abstracta), `CanalApp`, `CanalManual` (fábricas concretas) | Cada canal produce una **familia coherente**: sus verificaciones, su política de estado inicial y su origen. Mezclarlas sería un error: a un registro manual (sin foto ni celular) el árbol de la app lo mandaría siempre a revisión. |
+| Fábricas de apoyo | `control/FabricaDeVerificaciones`, `control/FabricaDeFormatos`, `vista/comando/FabricaDeAcciones` | Arman el árbol antifraude, entregan el creador de exportación por su clave (sin `switch`: Spring las registra) y reconstruyen comandos desde el historial para deshacer. |
 
 ### Capa Modelo
 
@@ -94,13 +97,17 @@ Interfaces pequeñas y separadas; ninguna clase implementa métodos que no usa:
 Contraejemplo evitado: una interfaz «ServicioDeAsistencia» con marcar, exportar, aprobar
 y ver fotos obligaría a la app de las trabajadoras a depender de métodos de administración.
 
-## Patrones descartados (con argumento)
+## Los 15 patrones del curso, todos aplicados
 
-- **Abstract Factory**: no hay familias de productos que deban ser coherentes entre sí.
-- **Adapter**: su caso de uso era el motor de reconocimiento facial, que se dejó fuera de
-  la v1. Vuelve el día que haya motor.
+| Creacionales | Estructurales | De comportamiento |
+|---|---|---|
+| Singleton · Factory Method · Abstract Factory · Builder · Prototype | Adapter · Facade · Decorator · Composite · Proxy · Bridge | State · Observer · Command · Memento |
 
-Descartar con argumento evita el antipatrón *Golden Hammer* (usar un patrón porque sí).
+Criterio para no caer en *Golden Hammer* (usar un patrón porque sí): cada uno se aplicó
+sólo donde resuelve un problema concreto del negocio, y su clase lo explica en el
+comentario de cabecera. Abstract Factory y Adapter se habían descartado en el primer
+diseño; entraron cuando aparecieron sus casos reales (dos canales con familias distintas,
+y una librería de terceros para los QR).
 
 ## Antipatrones evitados
 
@@ -110,7 +117,7 @@ Descartar con argumento evita el antipatrón *Golden Hammer* (usar un patrón po
 | Shotgun Surgery | Añadir una verificación = una clase + una línea en la fábrica |
 | Magic Numbers | Todas las reglas en `application.properties` → `ReglasNegocio` |
 | Vendor Lock-In | Fotos tras `AlmacenFotos`; PostgreSQL estándar; Docker |
-| Golden Hammer | Dos patrones descartados con argumento |
+| Golden Hammer | Cada patrón está donde resuelve un problema real, justificado en su clase |
 | Blame Culture | El sistema nunca escribe «INASISTENCIA» por su cuenta; nunca le dice «no eres tú» a nadie |
 
 ## GRASP

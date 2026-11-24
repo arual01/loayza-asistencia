@@ -1,7 +1,6 @@
 package pe.loayza.cronograma.control;
 
 import java.security.Principal;
-import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 
@@ -20,11 +19,8 @@ import pe.loayza.cronograma.config.ReglasNegocio;
 import pe.loayza.cronograma.datos.DispositivoRepositorio;
 import pe.loayza.cronograma.datos.SedeRepositorio;
 import pe.loayza.cronograma.datos.TrabajadoraRepositorio;
-import pe.loayza.cronograma.modelo.Marcacion;
 import pe.loayza.cronograma.modelo.TipoMarcacion;
-import pe.loayza.cronograma.modelo.estado.EstadoAprobada;
-import pe.loayza.cronograma.vista.comando.FabricaDeAcciones;
-import pe.loayza.cronograma.vista.comando.GestorDeAcciones;
+import pe.loayza.cronograma.vista.qr.GeneradorQR;
 
 /** Padrón, sedes, celulares y registro manual. Sólo para administradoras. */
 @Controller
@@ -36,19 +32,19 @@ public class PanelAdministracionController {
     private final SedeRepositorio sedes;
     private final DispositivoRepositorio dispositivos;
     private final ServicioDeDispositivos servicioDispositivos;
-    private final GestorDeAcciones gestor;
-    private final FabricaDeAcciones acciones;
+    private final ServicioDeMarcacion servicioMarcacion;
+    private final GeneradorQR generadorQR;
 
     public PanelAdministracionController(ReglasNegocio reglas, TrabajadoraRepositorio trabajadoras, SedeRepositorio sedes,
                                          DispositivoRepositorio dispositivos, ServicioDeDispositivos servicioDispositivos,
-                                         GestorDeAcciones gestor, FabricaDeAcciones acciones) {
+                                         ServicioDeMarcacion servicioMarcacion, GeneradorQR generadorQR) {
         this.reglas = reglas;
         this.trabajadoras = trabajadoras;
         this.sedes = sedes;
         this.dispositivos = dispositivos;
         this.servicioDispositivos = servicioDispositivos;
-        this.gestor = gestor;
-        this.acciones = acciones;
+        this.servicioMarcacion = servicioMarcacion;
+        this.generadorQR = generadorQR;
     }
 
     // ------------------------------------------------------------ padrón
@@ -87,25 +83,13 @@ public class PanelAdministracionController {
         }, "ACTIVA".equals(estado) ? "Trabajadora validada / activa" : "Trabajadora dada de baja", "padron", ra);
     }
 
-    /** Registro manual (Command): cuando la trabajadora no pudo marcar. */
+    /** Registro manual: pasa por la Facade con la familia CanalManual (Abstract Factory). */
     @PostMapping("/manual")
     public String manual(@RequestParam int trabajadoraId, @RequestParam int sedeId, @RequestParam String tipo,
                          @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
                          @RequestParam String hora, @RequestParam String motivo, Principal quien, RedirectAttributes ra) {
-        return hacer(() -> {
-            if (motivo.isBlank()) throw new IllegalArgumentException("Indica el motivo del registro manual");
-            Instant instante = fecha.atTime(LocalTime.parse(hora)).atZone(reglas.zona()).toInstant();
-            Marcacion m = Marcacion.builder()
-                    .trabajadora(trabajadoraId).sede(sedeId)
-                    .tipo(TipoMarcacion.valueOf(tipo))
-                    .horaServidor(instante).fecha(fecha)
-                    .nota("Registro manual: " + motivo.trim())
-                    .origen("MANUAL")
-                    .estado(EstadoAprobada.INSTANCIA)
-                    .intervenida(true)
-                    .build();
-            gestor.ejecutar(acciones.registroManual(m, motivo.trim()), quien.getName());
-        }, "Marcación manual registrada", "padron", ra);
+        return hacer(() -> servicioMarcacion.registrarManual(trabajadoraId, sedeId, TipoMarcacion.valueOf(tipo),
+                fecha, LocalTime.parse(hora), motivo, quien.getName()), "Marcación manual registrada", "padron", ra);
     }
 
     // ------------------------------------------------------------ sedes
@@ -153,7 +137,7 @@ public class PanelAdministracionController {
                 .path("/").queryParam("activar", codigo).build().toUriString();
         ra.addFlashAttribute("codigo", codigo);
         ra.addFlashAttribute("enlace", enlace);
-        ra.addFlashAttribute("qr", servicioDispositivos.qrComoDataUri(enlace));
+        ra.addFlashAttribute("qr", generadorQR.comoImagen(enlace));   // Adapter sobre ZXing
         ra.addFlashAttribute("etiqueta", etiqueta);
         return "redirect:" + reglas.baseAdmin() + "/celulares";
     }

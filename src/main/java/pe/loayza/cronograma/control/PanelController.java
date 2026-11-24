@@ -34,7 +34,6 @@ import pe.loayza.cronograma.vista.comando.GestorDeAcciones;
 import pe.loayza.cronograma.vista.foto.AlmacenFotos;
 import pe.loayza.cronograma.vista.observador.PanelEnVivo;
 import pe.loayza.cronograma.vista.reporte.Reporte;
-import pe.loayza.cronograma.vista.reporte.ReporteMarcacionesDelDia;
 
 /** Panel de la administradora: en vivo, revisión y acciones (Command). */
 @Controller
@@ -213,8 +212,8 @@ public class PanelController {
     public ResponseEntity<byte[]> exportarDia(@RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
                                               @RequestParam(defaultValue = "xlsx") String formato) {
         List<VistaMarcacion> lista = marcaciones.delDia(fecha, null);
-        Reporte reporte = new ReporteMarcacionesDelDia(formatos.crear(formato), fecha, lista, evidenciasDe(lista));
-        return descarga(reporte);
+        // Factory Method: la exportación elegida crea su propio formato; Bridge: el reporte lo usa.
+        return descarga(formatos.obtener(formato).marcacionesDelDia(fecha, lista, evidenciasDe(lista)));
     }
 
     static ResponseEntity<byte[]> descarga(Reporte reporte) {

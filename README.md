@@ -7,7 +7,7 @@ arma solo el cronograma semanal por sede.
 - **App de marcación** (enlace global, sin login): `/`
 - **Panel de administración** (ruta secreta + usuario y contraseña): `/<ADMIN_RUTA>`
 
-Arquitectura de cuatro capas y 13 patrones de diseño: ver
+Arquitectura de cuatro capas y los 15 patrones de diseño del curso: ver
 [docs/ARQUITECTURA.md](docs/ARQUITECTURA.md). Guion de la exposición:
 [docs/GUION-EXPOSICION.md](docs/GUION-EXPOSICION.md).
 

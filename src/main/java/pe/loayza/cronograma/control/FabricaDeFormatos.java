@@ -1,26 +1,34 @@
 package pe.loayza.cronograma.control;
 
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
 import org.springframework.stereotype.Component;
 
-import pe.loayza.cronograma.vista.reporte.FormatoCsv;
-import pe.loayza.cronograma.vista.reporte.FormatoExcel;
-import pe.loayza.cronograma.vista.reporte.FormatoSalida;
+import pe.loayza.cronograma.vista.reporte.Exportacion;
 
 /**
- * Patrón FACTORY — capa Control.
+ * Capa Control: entrega al panel el CREADOR adecuado (Factory Method) según el formato
+ * pedido («xlsx», «csv»).
  *
- * El panel pide un formato por su nombre («xlsx», «csv») y recibe el objeto listo,
- * sin conocer las clases concretas. Un formato nuevo (PDF) se añade aquí y en una clase
- * nueva; ningún controlador cambia.
+ * No contiene un {@code switch}: Spring le inyecta todas las subclases de
+ * {@link Exportacion} y las indexa por su clave. Un formato nuevo se registra solo.
  */
 @Component
 public class FabricaDeFormatos {
 
-    public FormatoSalida crear(String clave) {
-        return switch (clave == null ? "xlsx" : clave.toLowerCase()) {
-            case "csv" -> new FormatoCsv();
-            case "xlsx", "excel" -> new FormatoExcel();
-            default -> throw new IllegalArgumentException("Formato no soportado: " + clave);
-        };
+    private final Map<String, Exportacion> porClave;
+
+    public FabricaDeFormatos(List<Exportacion> exportaciones) {
+        this.porClave = exportaciones.stream().collect(Collectors.toMap(Exportacion::clave, Function.identity()));
+    }
+
+    public Exportacion obtener(String clave) {
+        Exportacion e = porClave.get(clave == null ? "xlsx" : clave.toLowerCase(Locale.ROOT));
+        if (e == null) throw new IllegalArgumentException("Formato no soportado: " + clave);
+        return e;
     }
 }
