@@ -67,9 +67,10 @@ public class PanelController {
         this.formatos = formatos;
     }
 
+    /** Si ya hay sesión (p. ej. volvió atrás tras ingresar), no muestra el login otra vez. */
     @GetMapping("/login")
-    public String login() {
-        return "panel/login";
+    public String login(Principal quien) {
+        return quien != null ? "redirect:" + reglas.baseAdmin() : "panel/login";
     }
 
     @GetMapping({"", "/"})

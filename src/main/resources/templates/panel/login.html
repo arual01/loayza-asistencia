@@ -8,6 +8,7 @@
     <p class="sub">Podología Loayza · Control de asistencia</p>
     <div class="aviso error" th:if="${param.error}">Usuario o contraseña incorrectos.</div>
     <div class="aviso ok" th:if="${param.salio}">Sesión cerrada.</div>
+    <div class="aviso ok" th:if="${param.expirada}">Tu sesión se renovó por seguridad. Ingresa de nuevo.</div>
     <form th:action="${base + '/login'}" method="post" class="grid">
       <label>Usuario <input name="username" autocomplete="username" required autofocus></label>
       <label>Contraseña <input name="password" type="password" autocomplete="current-password" required></label>

@@ -1,6 +1,12 @@
 package pe.loayza.cronograma.config;
 
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.http.HttpServletResponse;
+
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.csrf.CsrfException;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -43,6 +49,25 @@ public class SeguridadConfig {
                 .logoutSuccessUrl(base + "/login?salio"))
             // La API de marcación no usa cookies de sesión: CSRF no aplica allí.
             .csrf(c -> c.ignoringRequestMatchers("/api/**"))
+            // Un formulario con el token CSRF vencido (p. ej. volver atrás al login tras ingresar)
+            // no debe mostrar un error: se redirige al panel o al login con un aviso.
+            .exceptionHandling(e -> e.accessDeniedHandler((req, res, ex) -> {
+                if (!(ex instanceof CsrfException)) {
+                    res.sendError(HttpServletResponse.SC_FORBIDDEN);
+                    return;
+                }
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                boolean conSesion = auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken);
+                if ("fetch".equals(req.getHeader("X-Requested-With"))) {
+                    res.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                    res.setContentType("application/json;charset=UTF-8");
+                    res.getWriter().write("{\"ok\":false,\"mensaje\":\"La sesión se renovó. Recarga la página.\"}");
+                } else if (req.getRequestURI().startsWith(base)) {
+                    res.sendRedirect(conSesion ? base : base + "/login?expirada");
+                } else {
+                    res.sendRedirect("/");
+                }
+            }))
             .headers(h -> h.referrerPolicy(r -> r.policy(
                     org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter.ReferrerPolicy.NO_REFERRER)));
         return http.build();
